@@ -4,13 +4,26 @@ from .logger_config import logger
 
 
 async def error_callback(_, context):
-    try:
-        raise context.error
-    except BadRequest as e:
-        logger.warning(f"BadRequest -> {e} {traceback.format_exc()}")
-    except NetworkError as e:
-        logger.warning(f"NetworkError -> {e} {traceback.format_exc()}")
-    except Conflict as e:
-        logger.error(f"Conflicto -> {e} {traceback.format_exc()}")
-    except Exception as e:
-        logger.error(f"Otro error -> {e} {traceback.format_exc()}")
+    err = context.error
+
+    # Si por lo que sea no hay error, no hagas nada
+    if err is None:
+        logger.warning("Error handler called with context.error=None")
+        return
+
+    if isinstance(err, BadRequest):
+        logger.warning("BadRequest -> %s", err, exc_info=err)
+        return
+
+    if isinstance(err, NetworkError):
+        # Importante: NO tirar el bot por cortes transitorios de red
+        logger.warning("NetworkError -> %s", err, exc_info=err)
+        return
+
+    if isinstance(err, Conflict):
+        # Conflict suele indicar dos instancias del bot haciendo polling
+        logger.error("Conflicto -> %s", err, exc_info=err)
+        return
+
+    # Cualquier otra cosa: bug tuyo o caso raro -> error con traceback
+    logger.error("Otro error -> %s", err, exc_info=err)

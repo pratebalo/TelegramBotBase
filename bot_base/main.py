@@ -3,6 +3,8 @@ from typing import Optional
 
 from telegram import Update, BotCommand
 from telegram.ext import Application
+from telegram.request import HTTPXRequest
+
 from .logger_config import check_logs, setup_logger, logger
 from .error_handler import error_callback
 
@@ -29,7 +31,13 @@ def create_app(token: str, commands: Optional[list[tuple[str, str]]] = None):
     Returns:
         Application: Instancia de la aplicación de Telegram.
     """
-    return Application.builder().token(token).post_init(make_post_init(commands)).build()
+    request = HTTPXRequest(
+        connect_timeout=20,
+        read_timeout=60,
+        write_timeout=20,
+        pool_timeout=20,
+    )
+    return Application.builder().token(token).request(request).post_init(make_post_init(commands)).build()
 
 
 def run_bot(app: Application, id_logs: str, add_handlers=None, add_jobs=None):
