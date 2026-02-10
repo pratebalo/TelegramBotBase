@@ -16,8 +16,17 @@ async def error_callback(_, context):
         return
 
     if isinstance(err, NetworkError):
+        msg = str(err)
+
+        # ruido típico: desconexión / lectura rota
+        if (
+                "httpx.ReadError" in msg
+                or "httpx.RemoteProtocolError" in msg
+                or "Server disconnected without sending a response" in msg
+        ):
+            return
         # Importante: NO tirar el bot por cortes transitorios de red
-        logger.warning("NetworkError -> %s", err, exc_info=err)
+        logger.warning("NetworkError -> %s", msg)
         return
 
     if isinstance(err, Conflict):
